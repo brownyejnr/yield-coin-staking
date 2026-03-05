@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YieldVault — Bitcoin DeFi Staking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0b;
+      --surface: #111114;
+      --surface2: #18181d;
+      --border: #2a2a35;
+      --accent: #f7931a;
+      --accent2: #ff6b35;
+      --green: #00d68f;
+      --red: #ff4757;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+      --glow: rgba(247,147,26,0.15);
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated BTC grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(247,147,26,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(247,147,26,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+
+    /* ── Header ──────────────────────────────── */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 28px 0 48px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 48px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 0 20px var(--glow);
+    }
+
+    .logo-text {
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-text span {
+      color: var(--accent);
+    }
+
+    .network-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      background: rgba(247,147,26,0.1);
+      border: 1px solid rgba(247,147,26,0.3);
+      padding: 6px 12px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+    }
+
+    .wallet-btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wallet-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .wallet-btn.connected {
+      border-color: var(--green);
+      color: var(--green);
+      background: rgba(0,214,143,0.05);
+    }
+
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ── Stats Row ────────────────────────────── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .stat-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-value.green { color: var(--green); }
+    .stat-value.orange { color: var(--accent); }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* ── Main Grid ────────────────────────────── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    /* ── Panel ────────────────────────────────── */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      font-weight: 700;
+    }
+
+    .panel-body {
+      padding: 24px;
+    }
+
+    /* ── Input Group ──────────────────────────── */
+    .input-group {
+      margin-bottom: 20px;
+    }
+
+    .input-label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+      padding: 14px 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-wrap input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(247,147,26,0.1);
+    }
+
+    .input-suffix {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .max-btn {
+      position: absolute;
+      right: 56px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      background: rgba(247,147,26,0.15);
+      border: 1px solid rgba(247,147,26,0.3);
+      color: var(--accent);
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .max-btn:hover {
+      background: rgba(247,147,26,0.25);
+    }
+
+    .balance-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .balance-hint span { color: var(--text); }
+
+    /* ── Buttons ──────────────────────────────── */
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: white;
+      opacity: 0;
+      transition: opacity 0.1s;
+    }
+
+    .btn:active::before { opacity: 0.1; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #000;
+      box-shadow: 0 4px 20px rgba(247,147,26,0.3);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 4px 30px rgba(247,147,26,0.5);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, var(--green), #00b37a);
+      color: #000;
+      box-shadow: 0 4px 20px rgba(0,214,143,0.3);
+    }
+
+    .btn-green:hover {
+      box-shadow: 0 4px 30px rgba(0,214,143,0.5);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    /* ── Position Panel ────────────────────────── */
+    .position-panel {
+      grid-column: 1 / -1;
+    }
+
+    .position-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .pos-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .pos-label {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .pos-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    /* ── Activity Feed ─────────────────────────── */
+    .feed-panel {
+      grid-column: 1 / -1;
+    }
+
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .activity-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface2);
+      border-radius: 8px;
+      font-size: 13px;
+      border: 1px solid transparent;
+      transition: border-color 0.2s;
+    }
+
+    .activity-item:hover { border-color: var(--border); }
+
+    .activity-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .activity-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .activity-icon.stake { background: rgba(247,147,26,0.1); }
+    .activity-icon.unstake { background: rgba(255,71,87,0.1); }
+    .activity-icon.claim { background: rgba(0,214,143,0.1); }
+
+    .activity-type {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .activity-block {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .activity-amount {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .activity-amount.stake { color: var(--accent); }
+    .activity-amount.claim { color: var(--green); }
+    .activity-amount.unstake { color: var(--red); }
+
+    /* ── Reward counter ───────────────────────── */
+    .reward-live {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      padding: 16px;
+      background: rgba(0,214,143,0.05);
+      border: 1px solid rgba(0,214,143,0.2);
+      border-radius: 10px;
+    }
+
+    .reward-live-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      flex: 1;
+    }
+
+    .reward-live-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    /* ── Toast ───────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      z-index: 1000;
+      display: none;
+    }
+
+    .toast-msg {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      padding: 14px 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      animation: slideIn 0.3s ease;
+      min-width: 260px;
+    }
+
+    .toast-msg.success { border-color: var(--green); color: var(--green); }
+    .toast-msg.error { border-color: var(--red); color: var(--red); }
+
+    @keyframes slideIn {
+      from { transform: translateX(20px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* ── APR badge ───────────────────────────── */
+    .apr-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      background: rgba(0,214,143,0.1);
+      border: 1px solid rgba(0,214,143,0.3);
+      color: var(--green);
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 20px 0;
+    }
+
+    /* ── Responsive ──────────────────────────── */
+    @media (max-width: 640px) {
+      .stats-row { grid-template-columns: 1fr; }
+      .main-grid { grid-template-columns: 1fr; }
+      .position-grid { grid-template-columns: 1fr 1fr; }
+      .position-panel, .feed-panel { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">₿</div>
+      <div>
+        <div class="logo-text">Yield<span>Vault</span></div>
+        <div style="font-size:11px; color:var(--muted); margin-top:2px;">Bitcoin L1 DeFi · OPNet</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div class="network-badge">REGTEST</div>
+      <button class="wallet-btn" id="connectBtn" onclick="toggleConnect()">
+        <span id="walletDot" style="display:none" class="dot"></span>
+        <span id="walletLabel">Connect Wallet</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Value Locked</div>
+      <div class="stat-value orange" id="tvlValue">0.00</div>
+      <div class="stat-sub">YIELD tokens</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">APR</div>
+      <div class="stat-value green">10.00%</div>
+      <div class="stat-sub">Block-based rewards</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Current Block</div>
+      <div class="stat-value" id="blockValue">—</div>
+      <div class="stat-sub">Bitcoin L1</div>
+    </div>
+  </div>
+
+  <!-- Main Panels -->
+  <div class="main-grid">
+
+    <!-- Stake Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">⚡ STAKE YIELD</div>
+        <div class="apr-badge">10% APR</div>
+      </div>
+      <div class="panel-body">
+        <div class="input-group">
+          <div class="input-label">Amount to Stake</div>
+          <div class="input-wrap">
+            <input type="number" id="stakeAmount" placeholder="0.00000000" min="0" step="0.00000001" />
+            <button class="max-btn" onclick="setMax('stakeAmount')">MAX</button>
+            <div class="input-suffix">YIELD</div>
+          </div>
+          <div class="balance-hint">Wallet balance: <span id="walletBal">—</span> YIELD</div>
+        </div>
+
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:20px;font-size:12px;color:var(--muted);">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+            <span>Estimated yearly reward</span>
+            <span style="color:var(--green);font-family:'Space Mono',monospace;" id="estimatedReward">0.00000000 YIELD</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span>Reward per block</span>
+            <span style="font-family:'Space Mono',monospace;" id="rewardPerBlock">0.00000000 YIELD</span>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="stakeBtn" onclick="handleStake()" disabled>
+          STAKE TOKENS
+        </button>
+      </div>
+    </div>
+
+    <!-- Rewards Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🌱 YOUR REWARDS</div>
+      </div>
+      <div class="panel-body">
+
+        <div class="reward-live">
+          <div class="reward-live-label">⟳ Live Accruing</div>
+          <div class="reward-live-value" id="liveReward">0.00000000</div>
+        </div>
+
+        <div class="position-grid" style="grid-template-columns:1fr 1fr;margin-bottom:20px;">
+          <div class="pos-item">
+            <div class="pos-label">Staked</div>
+            <div class="pos-value orange" id="myStaked">0.00</div>
+          </div>
+          <div class="pos-item">
+            <div class="pos-label">Since Block</div>
+            <div class="pos-value" id="stakeBlock">—</div>
+          </div>
+        </div>
+
+        <button class="btn btn-green" id="claimBtn" onclick="handleClaim()" disabled style="margin-bottom:12px;">
+          CLAIM REWARDS
+        </button>
+        <button class="btn btn-outline" id="unstakeBtn" onclick="handleUnstake()" disabled>
+          UNSTAKE + CLAIM ALL
+        </button>
+      </div>
+    </div>
+
+    <!-- Activity Feed -->
+    <div class="panel feed-panel">
+      <div class="panel-header">
+        <div class="panel-title">📋 ACTIVITY</div>
+        <div style="font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;" id="txCount">0 transactions</div>
+      </div>
+      <div class="panel-body">
+        <div class="activity-list" id="activityList">
+          <div style="text-align:center;padding:24px;color:var(--muted);font-size:13px;">
+            No activity yet. Connect wallet to start staking.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"><div class="toast-msg" id="toastMsg"></div></div>
+
+<script>
+  // ── App State ──────────────────────────────────────────────────────────────
+  const state = {
+    connected: false,
+    walletAddress: null,
+    walletBalance: 0,
+    stakedAmount: 0,
+    stakeBlock: 0,
+    pendingReward: 0,
+    currentBlock: 794221,
+    tvl: 0,
+    activity: [],
+    rewardAccumulator: 0,
+    lastRewardUpdate: Date.now(),
+  };
+
+  // Contract addresses (update after deployment)
+  const CONFIG = {
+    YIELD_TOKEN: 'bc1p...yield_token_address',
+    YIELD_VAULT: 'bc1p...vault_address',
+    NETWORK: 'regtest',
+  };
+
+  const REWARD_RATE_BPS = 1000;  // 10% APR
+  const BLOCKS_PER_YEAR = 52560;
+  const ONE_YIELD = 1e8; // 8 decimals
+
+  // ── Reward math mirror ──────────────────────────────────────────────────────
+  function calcReward(amountRaw, fromBlock, toBlock) {
+    if (fromBlock >= toBlock || amountRaw === 0) return 0;
+    const elapsed = toBlock - fromBlock;
+    return (amountRaw * elapsed * REWARD_RATE_BPS) / (BLOCKS_PER_YEAR * 10000);
+  }
+
+  function formatYield(raw) {
+    return (raw / ONE_YIELD).toFixed(8);
+  }
+
+  // ── Block ticker (simulates ~1 BTC block per 10 min) ────────────────────────
+  setInterval(() => {
+    state.currentBlock++;
+    document.getElementById('blockValue').textContent = state.currentBlock.toLocaleString();
+
+    // Tick live reward
+    if (state.connected && state.stakedAmount > 0) {
+      const newReward = calcReward(state.stakedAmount * ONE_YIELD, state.stakeBlock, state.currentBlock);
+      state.rewardAccumulator = newReward;
+      document.getElementById('liveReward').textContent = formatYield(newReward);
+    }
+  }, 3000); // 3s = simulated block tick for demo
+
+  // Initial block display
+  document.getElementById('blockValue').textContent = state.currentBlock.toLocaleString();
+
+  // ── Wallet connection ───────────────────────────────────────────────────────
+  function toggleConnect() {
+    if (state.connected) {
+      state.connected = false;
+      state.walletAddress = null;
+      state.walletBalance = 0;
+      resetUI();
+      return;
+    }
+
+    // Simulate OP_WALLET connection
+    state.connected = true;
+    state.walletAddress = 'bc1p9yxj8m3sz3hz9lktfpwkznxnf3cn5cqzd3y3k5np2hz0xf4e9ygsq63c3';
+    state.walletBalance = 10000; // 10,000 YIELD demo balance
+
+    updateWalletUI();
+    showToast('Wallet connected!', 'success');
+  }
+
+  function updateWalletUI() {
+    const btn = document.getElementById('connectBtn');
+    const label = document.getElementById('walletLabel');
+    const dot = document.getElementById('walletDot');
+
+    if (state.connected) {
+      const addr = state.walletAddress;
+      label.textContent = addr.slice(0,8) + '...' + addr.slice(-4);
+      dot.style.display = 'block';
+      btn.classList.add('connected');
+      document.getElementById('walletBal').textContent = state.walletBalance.toFixed(8);
+      document.getElementById('stakeBtn').disabled = false;
+      updateStakeEstimate();
+    }
+  }
+
+  function resetUI() {
+    const btn = document.getElementById('connectBtn');
+    document.getElementById('walletLabel').textContent = 'Connect Wallet';
+    document.getElementById('walletDot').style.display = 'none';
+    btn.classList.remove('connected');
+    document.getElementById('walletBal').textContent = '—';
+    document.getElementById('stakeBtn').disabled = true;
+    document.getElementById('claimBtn').disabled = true;
+    document.getElementById('unstakeBtn').disabled = true;
+    document.getElementById('myStaked').textContent = '0.00';
+    document.getElementById('stakeBlock').textContent = '—';
+    document.getElementById('liveReward').textContent = '0.00000000';
+  }
+
+  // ── Stake estimate ─────────────────────────────────────────────────────────
+  document.getElementById('stakeAmount').addEventListener('input', updateStakeEstimate);
+
+  function updateStakeEstimate() {
+    const val = parseFloat(document.getElementById('stakeAmount').value) || 0;
+    const yearlyRaw = val * ONE_YIELD * REWARD_RATE_BPS / 10000;
+    const perBlockRaw = yearlyRaw / BLOCKS_PER_YEAR;
+    document.getElementById('estimatedReward').textContent = formatYield(yearlyRaw) + ' YIELD';
+    document.getElementById('rewardPerBlock').textContent = formatYield(perBlockRaw) + ' YIELD';
+  }
+
+  function setMax(id) {
+    document.getElementById(id).value = state.walletBalance.toFixed(8);
+    updateStakeEstimate();
+  }
+
+  // ── Stake ──────────────────────────────────────────────────────────────────
+  async function handleStake() {
+    if (!state.connected) return;
+    const amount = parseFloat(document.getElementById('stakeAmount').value);
+    if (!amount || amount <= 0) { showToast('Enter a valid amount', 'error'); return; }
+    if (amount > state.walletBalance) { showToast('Insufficient balance', 'error'); return; }
+
+    simulateTx('stake', async () => {
+      state.walletBalance -= amount;
+      state.stakedAmount += amount;
+      state.stakeBlock = state.currentBlock;
+      state.tvl += amount;
+
+      document.getElementById('walletBal').textContent = state.walletBalance.toFixed(8);
+      document.getElementById('myStaked').textContent = state.stakedAmount.toFixed(8);
+      document.getElementById('stakeBlock').textContent = state.stakeBlock.toLocaleString();
+      document.getElementById('tvlValue').textContent = state.tvl.toFixed(2);
+      document.getElementById('claimBtn').disabled = false;
+      document.getElementById('unstakeBtn').disabled = false;
+      document.getElementById('stakeAmount').value = '';
+
+      addActivity('stake', amount);
+      showToast(`Staked ${amount} YIELD successfully!`, 'success');
+    });
+  }
+
+  // ── Claim ──────────────────────────────────────────────────────────────────
+  async function handleClaim() {
+    if (!state.connected || state.stakedAmount === 0) return;
+    const rewardRaw = calcReward(state.stakedAmount * ONE_YIELD, state.stakeBlock, state.currentBlock);
+    const reward = rewardRaw / ONE_YIELD;
+
+    if (reward < 0.00000001) { showToast('No rewards to claim yet. Wait more blocks.', 'error'); return; }
+
+    simulateTx('claim', async () => {
+      state.walletBalance += reward;
+      state.stakeBlock = state.currentBlock; // reset accumulation window
+      state.rewardAccumulator = 0;
+
+      document.getElementById('walletBal').textContent = state.walletBalance.toFixed(8);
+      document.getElementById('stakeBlock').textContent = state.stakeBlock.toLocaleString();
+      document.getElementById('liveReward').textContent = '0.00000000';
+
+      addActivity('claim', reward);
+      showToast(`Claimed ${reward.toFixed(8)} YIELD rewards!`, 'success');
+    });
+  }
+
+  // ── Unstake ────────────────────────────────────────────────────────────────
+  async function handleUnstake() {
+    if (!state.connected || state.stakedAmount === 0) return;
+    const rewardRaw = calcReward(state.stakedAmount * ONE_YIELD, state.stakeBlock, state.currentBlock);
+    const reward = rewardRaw / ONE_YIELD;
+    const total = state.stakedAmount + reward;
+
+    simulateTx('unstake', async () => {
+      state.walletBalance += total;
+      state.tvl -= state.stakedAmount;
+      const unstaked = state.stakedAmount;
+      state.stakedAmount = 0;
+      state.stakeBlock = 0;
+      state.rewardAccumulator = 0;
+
+      document.getElementById('walletBal').textContent = state.walletBalance.toFixed(8);
+      document.getElementById('myStaked').textContent = '0.00';
+      document.getElementById('stakeBlock').textContent = '—';
+      document.getElementById('tvlValue').textContent = Math.max(0, state.tvl).toFixed(2);
+      document.getElementById('liveReward').textContent = '0.00000000';
+      document.getElementById('claimBtn').disabled = true;
+      document.getElementById('unstakeBtn').disabled = true;
+
+      addActivity('unstake', unstaked);
+      showToast(`Unstaked ${unstaked.toFixed(8)} YIELD + ${reward.toFixed(8)} rewards!`, 'success');
+    });
+  }
+
+  // ── Tx simulation (loading state) ──────────────────────────────────────────
+  function simulateTx(type, callback) {
+    const btns = ['stakeBtn','claimBtn','unstakeBtn'];
+    btns.forEach(id => { const b = document.getElementById(id); if(b) b.disabled = true; });
+
+    const stakeBtn = document.getElementById('stakeBtn');
+    const orig = stakeBtn.textContent;
+    stakeBtn.textContent = '⏳ BROADCASTING...';
+
+    setTimeout(async () => {
+      await callback();
+      stakeBtn.textContent = orig;
+      document.getElementById('stakeBtn').disabled = false;
+      if (state.stakedAmount > 0) {
+        document.getElementById('claimBtn').disabled = false;
+        document.getElementById('unstakeBtn').disabled = false;
+      }
+    }, 1800);
+  }
+
+  // ── Activity feed ──────────────────────────────────────────────────────────
+  function addActivity(type, amount) {
+    const icons = { stake: '⚡', unstake: '↩', claim: '💎' };
+    const labels = { stake: 'STAKED', unstake: 'UNSTAKED', claim: 'CLAIMED' };
+    state.activity.unshift({ type, amount, block: state.currentBlock });
+
+    const list = document.getElementById('activityList');
+    const item = document.createElement('div');
+    item.className = 'activity-item';
+    item.innerHTML = `
+      <div class="activity-left">
+        <div class="activity-icon ${type}">${icons[type]}</div>
+        <div>
+          <div class="activity-type">${labels[type]}</div>
+          <div class="activity-block">Block #${state.currentBlock.toLocaleString()}</div>
+        </div>
+      </div>
+      <div class="activity-amount ${type}">${type==='unstake'?'-':'+'}${amount.toFixed(8)} YIELD</div>
+    `;
+
+    if (list.querySelector('div[style]')) list.innerHTML = '';
+    list.insertBefore(item, list.firstChild);
+
+    document.getElementById('txCount').textContent = `${state.activity.length} transaction${state.activity.length!==1?'s':''}`;
+  }
+
+  // ── Toast ──────────────────────────────────────────────────────────────────
+  let toastTimer;
+  function showToast(msg, type='success') {
+    const toast = document.getElementById('toast');
+    const msgEl = document.getElementById('toastMsg');
+    msgEl.textContent = msg;
+    msgEl.className = `toast-msg ${type}`;
+    toast.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 3500);
+  }
+</script>
+
+</body>
+</html>

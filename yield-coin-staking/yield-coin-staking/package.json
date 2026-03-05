@@ -1,0 +1,28 @@
+{
+  "name": "yield-coin-staking",
+  "version": "1.0.0",
+  "description": "OP_20 Staking Vault on Bitcoin L1 via OPNet",
+  "scripts": {
+    "test": "jest --testPathPattern=tests/",
+    "build:token": "npx opnet-cli compile contracts/token/index.ts --output dist/token.wasm",
+    "build:vault": "npx opnet-cli compile contracts/staking/index.ts --output dist/vault.wasm",
+    "build": "npm run build:token && npm run build:vault"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.11",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.2",
+    "typescript": "^5.3.3"
+  },
+  "dependencies": {
+    "@btc-vision/as-bignum": "^1.0.0",
+    "@btc-vision/btc-runtime": "^1.0.0",
+    "@btc-vision/opnet-transform": "^1.0.0",
+    "opnet": "^1.0.0"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "testMatch": ["**/tests/**/*.test.ts"]
+  }
+}
